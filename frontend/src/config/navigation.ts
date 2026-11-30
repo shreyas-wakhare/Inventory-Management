@@ -2,18 +2,44 @@ export interface NavItem {
   label: string;
   href: string;
   domain: string;
+  description: string;
 }
 
 export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
-  { label: "Dashboard", href: "/", domain: "overview" },
-  { label: "Items Catalog", href: "/items", domain: "items" },
-  { label: "Equipment Units", href: "/equipment-units", domain: "equipment-units" },
-  { label: "Stock Balances", href: "/stock-balances", domain: "stock-balances" },
-  { label: "Delivery Orders", href: "/delivery-orders", domain: "delivery-orders" },
-  { label: "Collection Orders", href: "/collection-orders", domain: "collection-orders" },
-  { label: "Stock Movements", href: "/stock-movements", domain: "stock-movements" },
-  { label: "Reconciliation", href: "/reconciliation", domain: "reconciliation" },
-  { label: "Projects", href: "/projects", domain: "projects" },
-  { label: "Users", href: "/users", domain: "users" },
+  {
+    label: "Overview",
+    href: "/",
+    domain: "overview",
+    description: "Live KPIs & health",
+  },
+  {
+    label: "Products Catalog",
+    href: "/products",
+    domain: "products",
+    description: "Assets & Accessories SKUs",
+  },
+  {
+    label: "Asset Units",
+    href: "/asset-units",
+    domain: "asset-units",
+    description: "Serialized physical units",
+  },
+  {
+    label: "Accessory Stock",
+    href: "/accessory-stock",
+    domain: "accessory-stock",
+    description: "Collection-scoped balances",
+  },
+  {
+    label: "DO",
+    href: "/do",
+    domain: "do",
+    description: "Delivery Orders (Outbound)",
+  },
+  {
+    label: "CO",
+    href: "/co",
+    domain: "co",
+    description: "Collection Orders (Inbound)",
+  },
 ] as const;
-

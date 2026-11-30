@@ -29,21 +29,6 @@ class Settings(BaseSettings):
     DB_MAX_OVERFLOW: int = 20
     DB_POOL_RECYCLE: int = 1800
 
-    # Security / JWT
-    JWT_SECRET_KEY: str = "change-me-in-production"
-    JWT_ALGORITHM: str = "HS256"
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
-    JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
-
-    # Local dev / Swagger bootstrap auth (effective ONLY when APP_ENV == "development")
-    DEV_AUTH_BYPASS: bool = True
-    DEV_DEFAULT_USER_EMAIL: str = "system.import@ser.local"
-
-    # Future AI Module (isolated and disabled by default)
-    AI_ENABLED: bool = False
-    AI_PROVIDER: str = "none"
-    AI_API_KEY: str = ""
-
 
 @lru_cache
 def get_settings() -> Settings:

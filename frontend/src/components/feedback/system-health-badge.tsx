@@ -1,18 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { env } from "@/lib/env";
-
-interface HealthPayload {
-  status: string;
-  service: string;
-  environment: string;
-  database: string;
-}
+import { fetchSystemHealth } from "@/lib/api-client";
+import type { HealthResponse } from "@/types/api";
 
 type ConnectionState =
   | { state: "loading" }
-  | { state: "online"; payload: HealthPayload }
+  | { state: "online"; payload: HealthResponse }
   | { state: "offline"; reason: string };
 
 export function SystemHealthBadge() {
@@ -20,15 +14,10 @@ export function SystemHealthBadge() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const backendOrigin = env.apiBaseUrl.replace(/\/api\/v1\/?$/, "");
 
-    fetch(`${backendOrigin}/health`, { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = (await res.json()) as HealthPayload;
-        setHealth({ state: "online", payload: data });
+    fetchSystemHealth(controller.signal)
+      .then((payload) => {
+        setHealth({ state: "online", payload });
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -65,7 +54,7 @@ export function SystemHealthBadge() {
     <div className="flex flex-wrap items-center gap-3">
       <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
         <span className="h-2 w-2 rounded-full bg-emerald-500" />
-        Backend API: Connected
+        Backend API: Connected ({health.payload.environment})
       </div>
       <div
         className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium ${
@@ -82,4 +71,3 @@ export function SystemHealthBadge() {
     </div>
   );
 }
-

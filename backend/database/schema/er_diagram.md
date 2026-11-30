@@ -1,15 +1,12 @@
-# PostgreSQL Schema & ER Documentation
+# PostgreSQL Schema Overview (`ser_inventory`)
 
-> **Status**: Placeholder — Full Entity-Relationship diagram, constraints, indexes, and ledger invariants will be finalized in `docs/sdd-2-backend-database.md`.
+Aligned with Alembic head migration `0006_drop_legacy_projects` (7 active application tables + `alembic_version`).
 
-## Planned Core Tables
-- `users`, `roles` (Identity & RBAC)
-- `projects` (Active construction & dewatering sites)
-- `items` (Equipment & consumable catalog master)
-- `equipment_units` (Serialized assets: pumps, generators, control panels, etc.)
-- `stock_balances` (Real-time bulk/consumable quantities by location/warehouse)
-- `delivery_orders` & `delivery_order_lines` (Outbound dispatch to projects)
-- `collection_orders` & `collection_order_lines` (Inbound return from projects)
-- `stock_movements` (Immutable append-only audit ledger)
-- `reconciliation_sessions` & `reconciliation_lines` (Physical count & variance resolution)
-
+## Active Tables
+- `products` — Master SKU catalog (`Asset` and `Accessories`) with live derived inventory quantities.
+- `asset_units` — Serialized physical equipment units (`AVAILABLE`, `DELIVERED`, `RETURNED`, `MAINTENANCE`).
+- `accessory_stock` — Collection-scoped accessory stock balances (`NUMERIC(12, 3)` precision, `OPEN` / `CLOSED`).
+- `delivery_orders` — Outbound Delivery Order (DO) headers (`TO_PROJECT` / `TO_SUPPLIER`).
+- `delivery_order_items` — Outbound DO line items (`ASSET` / `ACCESSORY`) with `qty`, `returned_qty`, and `is_returned`.
+- `collection_orders` — Inbound Collection Order (CO) headers (`FROM_PROJECT` / `FROM_SUPPLIER`).
+- `collection_order_items` — Inbound CO line items (`ASSET` / `ACCESSORY`) with optional originating `delivery_order_item_id` FK.

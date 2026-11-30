@@ -1,10 +1,8 @@
 """SQLAlchemy 2.0 declarative base and reusable model mixins."""
 
 from datetime import datetime
-from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, MetaData, func, text
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy import Boolean, DateTime, Integer, MetaData, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Consistent constraint naming convention for clean, deterministic Alembic migrations.
@@ -23,14 +21,27 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
-class UUIDPrimaryKeyMixin:
-    """Provides a PostgreSQL UUID primary key with gen_random_uuid() server default."""
+class IntPrimaryKeyMixin:
+    """Provides a PostgreSQL SERIAL auto-incrementing integer primary key."""
 
-    id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
+    id: Mapped[int] = mapped_column(
+        Integer,
         primary_key=True,
-        default=uuid4,
-        server_default=text("gen_random_uuid()"),
+        autoincrement=True,
+        nullable=False,
+        comment="Internal surrogate primary key.",
+    )
+
+
+class SoftDeleteMixin:
+    """Provides a soft-delete is_active flag preserving audit trails."""
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+        comment="Soft-delete flag preserving historical auditability.",
     )
 
 
@@ -39,12 +50,14 @@ class TimestampMixin:
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        server_default=func.now(),
+        server_default=text("CURRENT_TIMESTAMP"),
         nullable=False,
+        comment="UTC creation timestamp.",
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        server_default=func.now(),
+        server_default=text("CURRENT_TIMESTAMP"),
         onupdate=func.now(),
         nullable=False,
+        comment="UTC last-modification timestamp (maintained by trigger).",
     )

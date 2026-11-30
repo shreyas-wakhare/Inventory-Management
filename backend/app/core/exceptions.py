@@ -1,4 +1,4 @@
-"""Structured domain exception hierarchy and global FastAPI exception handlers (SDD-2 Section 5.6)."""
+"""Structured domain exception hierarchy and global FastAPI exception handlers."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import uuid
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, ProgrammingError
@@ -15,7 +16,7 @@ logger = logging.getLogger("ser.exceptions")
 
 
 class AppException(Exception):
-    """Base application exception producing the standard SDD-2 error envelope."""
+    """Base application exception producing a consistent JSON error envelope."""
 
     def __init__(
         self,
@@ -30,36 +31,6 @@ class AppException(Exception):
         self.error_code = error_code
         self.status_code = status_code
         self.details = details or {}
-
-
-class UnauthorizedError(AppException):
-    def __init__(
-        self,
-        message: str = "Authentication required.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="UNAUTHORIZED",
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            details=details,
-        )
-
-
-class InsufficientRoleError(AppException):
-    def __init__(
-        self,
-        message: str = "You do not have permission to perform this action.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="INSUFFICIENT_ROLE",
-            status_code=status.HTTP_403_FORBIDDEN,
-            details=details,
-        )
 
 
 class NotFoundError(AppException):
@@ -92,121 +63,17 @@ class DuplicateBusinessKeyError(AppException):
         )
 
 
-class UnitLockedInReplenishmentError(AppException):
+class ConflictError(AppException):
     def __init__(
         self,
-        message: str = "Equipment unit is locked in workshop REPLENISHMENT and cannot be dispatched.",
+        message: str = "Operation conflicts with current resource state or constraints.",
         *,
+        error_code: str = "RESOURCE_CONFLICT",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
             message,
-            error_code="UNIT_LOCKED_IN_REPLENISHMENT",
-            status_code=status.HTTP_409_CONFLICT,
-            details=details,
-        )
-
-
-class UnitNotAvailableError(AppException):
-    def __init__(
-        self,
-        message: str = "Equipment unit is not available for this operation.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="UNIT_NOT_AVAILABLE",
-            status_code=status.HTTP_409_CONFLICT,
-            details=details,
-        )
-
-
-class UnitNotAtProjectError(AppException):
-    def __init__(
-        self,
-        message: str = "Equipment unit is not currently deployed at this project.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="UNIT_NOT_AT_PROJECT",
-            status_code=status.HTTP_409_CONFLICT,
-            details=details,
-        )
-
-
-class ProjectHasActiveEquipmentError(AppException):
-    def __init__(
-        self,
-        message: str = "Project cannot be closed while equipment or reconciliations remain active.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="PROJECT_HAS_ACTIVE_EQUIPMENT",
-            status_code=status.HTTP_409_CONFLICT,
-            details=details,
-        )
-
-
-class InsufficientStockError(AppException):
-    def __init__(
-        self,
-        message: str = "Insufficient stock balance to complete this operation.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="INSUFFICIENT_STOCK",
-            status_code=status.HTTP_409_CONFLICT,
-            details=details,
-        )
-
-
-class InvalidStateTransitionError(AppException):
-    def __init__(
-        self,
-        message: str = "Operation is not permitted in the current resource state.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="INVALID_STATE_TRANSITION",
-            status_code=status.HTTP_409_CONFLICT,
-            details=details,
-        )
-
-
-class ReconciliationBoundsError(AppException):
-    def __init__(
-        self,
-        message: str = "Returned and lost quantities cannot exceed dispatched quantity.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="RECONCILIATION_BOUNDS_EXCEEDED",
-            status_code=status.HTTP_409_CONFLICT,
-            details=details,
-        )
-
-
-class ProjectNotActiveError(AppException):
-    def __init__(
-        self,
-        message: str = "Target project must be ACTIVE for this operation.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="PROJECT_NOT_ACTIVE",
+            error_code=error_code,
             status_code=status.HTTP_409_CONFLICT,
             details=details,
         )
@@ -223,21 +90,6 @@ class ValidationDomainError(AppException):
             message,
             error_code="DOMAIN_VALIDATION_ERROR",
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            details=details,
-        )
-
-
-class LedgerImmutabilityError(AppException):
-    def __init__(
-        self,
-        message: str = "stock_movements is an immutable append-only ledger.",
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(
-            message,
-            error_code="LEDGER_IMMUTABLE",
-            status_code=status.HTTP_409_CONFLICT,
             details=details,
         )
 
@@ -264,7 +116,7 @@ def _error_payload(
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Attach global SDD-2 error handlers to the FastAPI application."""
+    """Attach global error handlers to the FastAPI application."""
 
     @app.exception_handler(AppException)
     async def handle_app_exception(request: Request, exc: AppException) -> JSONResponse:
@@ -288,7 +140,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             content=_error_payload(
                 error_code="VALIDATION_ERROR",
                 message="Request validation failed.",
-                details={"errors": exc.errors()},
+                details={"errors": jsonable_encoder(exc.errors())},
                 trace_id=_get_trace_id(request),
             ),
         )
